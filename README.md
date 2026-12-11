@@ -66,8 +66,6 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 
 - **Testnet:** live.
 - **Mainnet:** not deployed. It launches with XOXNO only; Templar starts at cap 0.
-  Mainnet launch requires at least $3,000 in deposits from at least 10 distinct addresses.
-  The Templar cap stays at 0 until the switch-on criteria below are met and published.
 - **Audit:** not audited.
 
 ## Templar cap: when and how it is switched on
