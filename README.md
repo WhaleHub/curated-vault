@@ -62,7 +62,37 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 
 - **Testnet:** live.
 - **Mainnet:** not deployed. It launches with XOXNO only; Templar starts at cap 0.
+  Mainnet launch requires at least $3,000 in deposits from at least 10 distinct addresses.
+  The Templar cap stays at 0 until the switch-on criteria below are met and published.
 - **Audit:** not audited.
+
+## Templar cap: when and how it is switched on
+
+At mainnet launch the Templar market (kind `Vault4626`) is added with cap 0. No deposits are
+routed to it while its cap is 0.
+
+**Switch-on criteria:** the Templar route must meet all of the following before any cap above
+0 is submitted:
+
+- **Control:** multisig control of the curator, admin and adapter admin roles.
+- **Upgrades:** time-locked upgrades, with adapters subject to the 24 hour timelock.
+- **Queued payouts:** queued withdrawals paid within 24 hours, measured over 30 days.
+
+Caps rise with the market's TVL and liquidity. Custodial route risk is covered by the threat
+model in the SCF #46 technical documentation.
+
+**How the cap is raised (as specified in [`src/lib.rs`](src/lib.rs)):**
+1. The curator calls `submit_cap` with the Templar market id and a cap above 0. Raising a cap
+   waits for the vault's timelock.
+2. Once the timelock has passed, anyone calls `accept_cap` to apply the new cap.
+3. Only then does the supply queue include the Templar market, so new deposits can reach it.
+
+**Records:** each switch-on is recorded here with the date, the new cap, the `submit_cap` and
+`accept_cap` transaction hashes, and the criteria check it relied on.
+
+**How it is switched off:** the guardian calls `freeze_market`, which sets the cap to 0
+immediately. Lowering a cap is instant; the funds already in the market stay until moved or
+removed.
 
 ## Licence
 
