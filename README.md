@@ -70,9 +70,15 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 At mainnet launch the Templar market (kind `Vault4626`) is added with cap 0. No deposits are
 routed to it while its cap is 0.
 
-**Switch-on criteria:** _to be published by the WhaleHub team before any cap above 0 is
-submitted._ The cap is not raised until this section names the criteria and records that they
-were met.
+**Switch-on criteria:** the Templar route must meet all of the following before any cap above
+0 is submitted:
+
+- **Control:** multisig control of the curator, admin and adapter admin roles.
+- **Upgrades:** time-locked upgrades, with adapters subject to the 24 hour timelock.
+- **Queued payouts:** queued withdrawals paid within 24 hours, measured over 30 days.
+
+Caps rise with the market's TVL and liquidity. Custodial route risk is covered by the threat
+model in the SCF #46 technical documentation.
 
 **How the cap is raised (as specified in [`src/lib.rs`](src/lib.rs)):**
 1. The curator calls `submit_cap` with the Templar market id and a cap above 0. Raising a cap
