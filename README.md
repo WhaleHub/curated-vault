@@ -55,6 +55,10 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
   multi-market support (D3) are published here as they are built.
 - **Audited code goes public:** the vault contract is published here before mainnet launch
   (D13), together with the scope and report of the SCF Audit Bank audit.
+- **Launch minimum:** mainnet does not launch until the vault holds at least $3,000 in deposits
+  from at least 10 distinct addresses.
+- **Templar held at cap 0:** the Templar market stays at cap 0 until the switch-on criteria in
+  [Templar cap: when and how it is switched on](#templar-cap-when-and-how-it-is-switched-on) are met and published.
 - **Checkable deployment:** the mainnet vault is built from a tagged release, and its wasm hash
   is published so anyone can check it against the deployed contract.
 
