@@ -22,10 +22,10 @@ vault calls. No third-party source code is included.
 
 | Deliverable | Status |
 | --- | --- |
-| D1 Templar ERC-4626 integration | Complete, release `d1` |
+| D1 Templar ERC-4626 integration | Complete, release `d1` to follow |
 | D2 DeFindex integration | Built and simulated; two-week testnet run ends 11 January 2027 |
-| D3 XOXNO multi-market support | Complete, release `d3` |
-| D4 Vault core hardening | Complete, release `d4` |
+| D3 XOXNO multi-market support | Complete, release `d3` to follow |
+| D4 Vault core hardening | Complete, release `d4` to follow |
 
 ## Roles and safety rules
 
@@ -90,11 +90,15 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 
 ## Status
 
-- **Testnet:** live, running the build in this release.
+- **Testnet:** live, running the build of the code in this repository.
 - **Mainnet:** a capped early deployment has been live since 22 December 2026. It holds at most
   8,000 USDC, all of it on XOXNO Lending. DeFindex is listed at cap 0 and Templar is not listed.
   It runs an earlier build (SHA-256 `21a10281d488faddd3d02f1923c499e4f5eb4bd9df75b7a2bf0d373d8e4927c7`),
-  which does not yet have the automatic freeze after a failed Templar payment.
+  which does not yet have the automatic freeze after a failed Templar payment or the fixes of the
+  [28 December review](docs/TRANCHE1_RESULTS.md#internal-review-of-28-december-2026).
+- **Early deployment and the commitments above:** it went live before the vault code was published here,
+  without an audit, from an untagged build, and without the launch minimum of $3,000 from 10 addresses.
+  The mainnet launch (D13) has not happened yet, and the commitments for it stand.
 - **Audit:** not audited. Do not deposit funds you cannot afford to lose.
 
 ## Templar cap: when and how it is switched on
