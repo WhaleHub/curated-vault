@@ -1,14 +1,9 @@
-[package]
-name = "whalehub-curated-vault"
-version = "0.1.0"
-edition = "2021"
-license = "Apache-2.0"
-publish = false
+[workspace]
+members = ["vault", "mock-xoxno", "mock-4626", "mock-defindex"]
+exclude = ["fork"]
+resolver = "2"
 
-[lib]
-crate-type = ["cdylib", "rlib"]
-
-[dependencies]
+[workspace.dependencies]
 soroban-sdk = "25.3.2"
 
 [profile.release]
@@ -20,3 +15,7 @@ debug-assertions = false
 panic = "abort"
 codegen-units = 1
 lto = true
+
+# Tests run the Soroban host natively; optimising the dependencies makes them several times faster.
+[profile.dev.package."*"]
+opt-level = 2

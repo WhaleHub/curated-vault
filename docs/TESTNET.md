@@ -102,7 +102,8 @@ What this proves with the real DeFindex wasm: our `authorize_as_current_contract
 strategy), partial and whole-share `withdraw`s pay the vault directly (also out of the
 strategy), the value read (`get_asset_amounts_per_shares`) tracks DeFindex's NAV, and caps /
 freeze / timelocked removal / re-adding an id work for the new kind. Not covered on testnet:
-the Blend strategy (no Blend pool for this USDC), its rounding, and the idle-only retry when
+the Blend strategy (no Blend pool for this USDC), its rounding, and the idle-only retry when a
+strategy cannot pay (both covered later, see [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md)).
 
 ## Templar 1.3.0-rc.1 re-check (2026-11-26)
 
@@ -142,5 +143,14 @@ against market 11's older claim, because payouts arrive as plain USDC with no ma
 attached. Totals stayed right; the receivable sat on the wrong market until market 11 paid
 too. The current code fixes this: `request_market_withdraw` refuses with
 `RequestOpenElsewhere` (#25) while another market has a request open (test
-`requests_stay_on_one_4626_market_at_a_time`). Vault v2.1 on testnet runs the code from
-before the fix.
+`requests_stay_on_one_4626_market_at_a_time`). Vault v2.1 ran the code from before
+the fix at that time and has since been upgraded.
+
+## Later runs (25 and 27 December 2026)
+Every step with its transaction hash:
+- [testnet-lineup.json](testnet-lineup.json): a fresh vault with one XOXNO hub, DeFindex and Templar.
+- [testnet-run.json](testnet-run.json): the older vault with three XOXNO hubs, Templar and DeFindex.
+- [testnet-failed-payout.json](testnet-failed-payout.json): a failed Templar payment freezes the market.
+
+The first two ran build `21a10281…4927c7`, the third the build in this release (`a9423a7b…b4e6`).
+Summary and limits: [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md).

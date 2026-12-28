@@ -1,0 +1,52 @@
+name: contract
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [unit, books-1, books-2, books-3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.91.1 --profile minimal && rustup default 1.91.1
+      - uses: Swatinem/rust-cache@v2
+      - if: matrix.part == 'unit'
+        run: cargo test --locked -- --skip prop::books
+      - if: matrix.part != 'unit'
+        run: cargo test --locked -p whalehub-curated-vault -- prop::books
+        env:
+          PROPTEST_CASES: 250
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.91.1 --profile minimal --component llvm-tools && rustup default 1.91.1
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - run: cargo llvm-cov --locked -p whalehub-curated-vault --ignore-filename-regex '(test|prop|mock.*)\.rs|mock-' --fail-under-lines 90
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.91.1 --profile minimal --target wasm32v1-none && rustup default 1.91.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Stellar CLI 27.0.0, pinned by checksum
+        run: |
+          f=stellar-cli-27.0.0-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLO "https://github.com/stellar/stellar-cli/releases/download/v27.0.0/$f"
+          echo "357bf712f6353c28cd33c794402a3c87231757a5b305e6ef1604365af4fdd556  $f" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/bin" && tar -xzf "$f" -C "$RUNNER_TEMP/bin" && rm "$f"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Build, optimize, check, record the hash
+        run: |
+          scripts/build.sh
+          echo "Contract SHA-256 \`$(cut -d' ' -f1 dist/whalehub_curated_vault.wasm.sha256)\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contract
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90

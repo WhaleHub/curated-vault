@@ -1,48 +1,73 @@
-# WhaleHub Curated Vault: market adapters
+# WhaleHub Curated Vault
 
 The WhaleHub curated vault is a USDC vault on Stellar (Soroban) in the style of Morpho
 Vaults. A curator approves yield venues ("markets") and sets a cap on each, and an allocator
 moves deposits between them within those caps.
 
-This repository publishes:
+This repository holds the full vault contract, its three market adapters, the test suite, the
+design spec and the test results.
 
-- **the market adapters**: the code the vault uses to talk to each venue. These are complete.
-- **the vault contract as a draft interface** ([`src/lib.rs`](src/lib.rs)): its types, storage
-  layout, errors, roles and every public function with its documentation. Function bodies are
-  `todo!()`; the implementation is released here with each grant deliverable.
-
-| Venue | Adapter | What it declares |
+| Market kind | Venue | Adapter |
 | --- | --- | --- |
-| Templar and other ERC-4626 vaults | [`src/vault4626.rs`](src/vault4626.rs) | Proxy reads (`preview_redeem`, `max_withdraw`, `asset`), share token, and the byte payloads for Templar's `execute`: deposit (tag 0), withdraw request (1), atomic withdraw (6), atomic redeem (7) |
-| DeFindex vaults | [`src/defindex.rs`](src/defindex.rs) | `deposit`, `withdraw`, `get_asset_amounts_per_shares`, `fetch_total_managed_funds`, and the share balance |
-| XOXNO Lending | [`src/xoxno.rs`](src/xoxno.rs) | Controller `supply` / `withdraw` / account calls, and pool reserves, rate and utilisation |
+| `Vault4626` | Templar and other ERC-4626 vaults | [`vault/src/vault4626.rs`](vault/src/vault4626.rs) |
+| `DeFindex` | Single-asset DeFindex vaults | [`vault/src/defindex.rs`](vault/src/defindex.rs) |
+| `Xoxno` | XOXNO Lending isolated hub markets | [`vault/src/xoxno.rs`](vault/src/xoxno.rs) |
 
 Each adapter re-declares only the part of the venue's public on-chain interface that the
 vault calls. No third-party source code is included.
 
-[docs/ADAPTERS.md](docs/ADAPTERS.md) explains how the vault uses each adapter:
-- the call it makes for supply, valuation and withdrawal;
-- the authorization tree seen in simulation;
-- the mainnet interface each adapter was checked against, with dates.
+## Tranche 1 (SCF #46)
 
-## Build
+**[Tranche 1 report](docs/TRANCHE1_REPORT.md)**: each deliverable with its success criterion, evidence and release.
 
-You need Rust stable 1.88 or newer with the `wasm32v1-none` target.
+| Deliverable | Status |
+| --- | --- |
+| D1 Templar ERC-4626 integration | Complete, release `d1` |
+| D2 DeFindex integration | Built and simulated; two-week testnet run ends 10 January 2027 |
+| D3 XOXNO multi-market support | Complete, release `d3` |
+| D4 Vault core hardening | Complete, release `d4` |
 
-```sh
-cargo +stable build --release --target wasm32v1-none
+## Roles and safety rules
+
+- **Owner**: sets roles, fee and timelock. Ownership changes in two steps.
+- **Curator**: adds markets and sets caps. Adding a market or raising a cap waits for the
+  timelock; lowering a cap is instant.
+- **Allocator**: moves money between allowed markets within their caps, and queues
+  withdrawals from ERC-4626 markets ahead of time.
+- **Guardian**: cancels anything pending in the timelock, pauses deposits and freezes a market.
+- Withdrawals are never paused. The performance fee only applies to interest and is capped at 25%.
+- Upgrades wait for the timelock.
+- A failed Templar payment freezes that market by itself.
+
+## Layout
+
+```
+vault/            the vault contract, its three adapters, unit and property tests
+mock-xoxno/       test double for the XOXNO controller and pool
+mock-4626/        test double for an ERC-4626 / Templar vault
+mock-defindex/    test double for a DeFindex vault and strategy
+fork/             runs the vault against copies of live mainnet or testnet state
+scripts/          the reproducible build and the testnet runs
+docs/             design spec, adapter notes and test results
 ```
 
-The draft compiles but cannot be deployed until the function bodies are released.
+## Build and test
 
-## Verified against real code
+You need `rustup`; the build also needs the `stellar` CLI 27.0.0.
 
-The WhaleHub testnet vault runs these adapters against:
-- the real XOXNO testnet deployment;
-- copies of the Templar and DeFindex **mainnet** wasm deployed on testnet.
+```sh
+cargo +1.91.1 test --locked   # 70 unit tests and the property tests
+scripts/build.sh              # dist/whalehub_curated_vault.wasm and its SHA-256
+```
 
-Templar was re-checked after its mainnet upgrade to 1.3.0-rc.1 on 26 Nov 2026.
-[docs/TESTNET.md](docs/TESTNET.md) lists every step with its transaction hash.
+The official wasm is the one GitHub Actions builds with `scripts/build.sh`. To check its hash,
+run the script on Linux x86-64. A Mac build works but differs by a few bytes.
+
+After a build, `fork/` runs that wasm on live mainnet state. It signs and sends nothing:
+
+```sh
+cargo +stable run --manifest-path fork/Cargo.toml -- templar templar
+```
 
 ## Public development commitment (SCF #46)
 
@@ -64,14 +89,17 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 
 ## Status
 
-- **Testnet:** live.
-- **Mainnet:** not deployed. It launches with XOXNO only; Templar starts at cap 0.
-- **Audit:** not audited.
+- **Testnet:** live, running the build in this release.
+- **Mainnet:** a capped early deployment has been live since 22 December 2026. It holds at most
+  8,000 USDC, all of it on XOXNO Lending. DeFindex is listed at cap 0 and Templar is not listed.
+  It runs an earlier build (SHA-256 `21a10281d488faddd3d02f1923c499e4f5eb4bd9df75b7a2bf0d373d8e4927c7`),
+  which does not yet have the automatic freeze after a failed Templar payment.
+- **Audit:** not audited. Do not deposit funds you cannot afford to lose.
 
 ## Templar cap: when and how it is switched on
 
-At mainnet launch the Templar market (kind `Vault4626`) is added with cap 0. No deposits are
-routed to it while its cap is 0.
+The Templar market (kind `Vault4626`) is added with cap 0. No deposits are routed to it while
+its cap is 0.
 
 **Switch-on criteria:** the Templar route must meet all of the following before any cap above
 0 is submitted:
@@ -83,7 +111,7 @@ routed to it while its cap is 0.
 Caps rise with the market's TVL and liquidity. Custodial route risk is covered by the threat
 model in the SCF #46 technical documentation.
 
-**How the cap is raised (as specified in [`src/lib.rs`](src/lib.rs)):**
+**How the cap is raised (as specified in [`vault/src/lib.rs`](vault/src/lib.rs)):**
 1. The curator calls `submit_cap` with the Templar market id and a cap above 0. Raising a cap
    waits for the vault's timelock.
 2. Once the timelock has passed, anyone calls `accept_cap` to apply the new cap.

@@ -25,7 +25,7 @@ pub trait Controller {
         assets: Vec<(HubAssetKey, i128)>,
     ) -> u64;
 
-    /// DANGER: an amount of 0 withdraws the WHOLE position.
+    /// DANGER: never send 0. Older code reads it as the WHOLE position, newer code refuses it.
     fn withdraw(
         env: Env,
         caller: Address,

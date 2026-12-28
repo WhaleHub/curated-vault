@@ -1,0 +1,100 @@
+{
+ "started": "2026-12-27T21:40:17Z",
+ "steps": [
+  {
+   "step": "code on testnet",
+   "ok": true,
+   "hash": "a9423a7bcdcb5b42c5976583c83a9f0910cad67cbe3dcf2d3c6e38ccba97b4e6"
+  },
+  {
+   "step": "deploy vault",
+   "ok": true,
+   "vault": "(testnet vault)"
+  },
+  {
+   "step": "Templar, cap 100",
+   "ok": true,
+   "tx": "797d2d6410a6591ed8f10caa649f98a33ad303cdcc9a71685026893869521c25",
+   "out": ""
+  },
+  {
+   "step": "XOXNO hub 1, cap 100",
+   "ok": true,
+   "tx": "676cc329c383f1139f877dc8eebd614e9a7d05b9593d9b80facaf479750acfc4",
+   "out": ""
+  },
+  {
+   "step": "deposit 10, all into Templar",
+   "ok": true,
+   "tx": "fbc198f78ddc0a74bd213fc507c98045567fe59f1ae18d1c7444ecc7c352742b",
+   "out": "\"100000000000000\""
+  },
+  {
+   "step": "queue a Templar claim for half",
+   "ok": true,
+   "tx": "74b189fcf397c83a2c4ff3246a70fb7cb0b914991203168c88cb43992128ee4d",
+   "out": "\"49999999\""
+  },
+  {
+   "step": "market open, claim counted",
+   "ok": true,
+   "claim": 49999999
+  },
+  {
+   "step": "xv-admin gets Templar shares",
+   "ok": true,
+   "tx": "cff3115b437b2aaef677ff22ac39b6fbdee9780f6a8f73e26b2a25f5fca8258c",
+   "out": "\"59999997280400\""
+  },
+  {
+   "step": "the shares come back instead of cash",
+   "ok": true,
+   "tx": "9b5b8dbb210f0f9bb7a501fee29960e55f1d151cbdb2ce4681694d72c359faf4",
+   "out": ""
+  },
+  {
+   "step": "anyone calls sync",
+   "ok": true,
+   "tx": "588a71d819772eb19ac6b55bd03d915194ff5e163904f72ba6608cf76af5f972",
+   "out": ""
+  },
+  {
+   "step": "claim closed, shares back, market frozen by the contract",
+   "ok": true,
+   "cap": "0",
+   "supply_queue": [
+    1
+   ]
+  },
+  {
+   "step": "total unchanged",
+   "ok": true,
+   "before": 99999999,
+   "after": 99999999
+  },
+  {
+   "step": "deposit 5 after the freeze",
+   "ok": true,
+   "tx": "2e16d7dae3ef26afe43c6d01d6625fbd8fac96f2d66c1144bac3c5f1b932183e",
+   "out": "\"50000000500000\""
+  },
+  {
+   "step": "Templar took nothing, XOXNO took it",
+   "ok": true
+  },
+  {
+   "step": "the holder leaves",
+   "ok": true,
+   "tx": "9ebb3b197199dc493713a115c1701e948b285d81518b40288bc54a7018a84c78",
+   "out": "\"149999999\""
+  },
+  {
+   "step": "paid in full",
+   "ok": true,
+   "due": 149999999,
+   "got": 149999999,
+   "left": 0
+  }
+ ],
+ "vault": "(testnet vault)"
+}
