@@ -9,7 +9,7 @@ Still running: the two-week unattended testnet run (D2) started on 28 December 2
 on 11 January 2027. Its log will be published here.
 
 ## Test suite (D4)
-- 77 unit tests and 4 property tests. They cover 95.8% of contract lines; CI fails below 90%.
+- 78 unit tests and 4 property tests. They cover 95.8% of contract lines; CI fails below 90%.
 - Property tests run random sequences of deposits, exits, interest, losses, borrowing, venue outages,
   reallocations, queued withdrawals, refunds, freezes, donations and fee changes. After every action the
   shares must add up, claims must not exceed assets, and booked cash must exist. At the end every holder
@@ -46,6 +46,9 @@ extended the property tests. This was our own review, not an audit. Each finding
 | 15 role actions left no event | Harder to monitor | Events added |
 
 The first three need a Templar market or a second listing; the mainnet vault has neither.
+
+Known limit: if a claim under about 0.0001 USDC is part-paid, one unit of rounding is over 1% and only the owner can
+close it.
 
 One rule changed: the performance fee now applies only above the highest share price so far. Before, winning back
 a loss was charged too.

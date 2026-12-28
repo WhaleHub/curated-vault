@@ -57,7 +57,7 @@ docs/             design spec, adapter notes and test results
 You need `rustup`; the build also needs the `stellar` CLI 27.0.0.
 
 ```sh
-cargo +1.91.1 test --locked   # 77 unit tests and 4 property tests
+cargo +1.91.1 test --locked   # 78 unit tests and 4 property tests
 scripts/build.sh              # dist/whalehub_curated_vault.wasm and its SHA-256
 ```
 

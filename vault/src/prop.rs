@@ -278,7 +278,12 @@ impl Sim<'_> {
         }
         prop_assert!(self.all_up());
         while !v.receivables().is_empty() {
-            v.settle_market_withdraw(&t.allocator, &M4);
+            if v.try_settle_market_withdraw(&t.allocator, &M4).is_err() {
+                // On a claim of a few units one unit of rounding is more than 1%: the owner closes it.
+                let owed = v.market(&M4).pending.get(0).unwrap().assets;
+                prop_assert!(owed < 1_000, "the allocator could not close a settled claim of {}", owed);
+                v.settle_market_withdraw(&t.owner, &M4);
+            }
         }
         for u in self.users.iter().chain(std::iter::once(&t.fee_to)) {
             let sh = v.balance(u);
@@ -312,6 +317,12 @@ fn run(ops: Vec<Op>) -> Result<(), TestCaseError> {
 #[test]
 fn a_claim_queued_before_a_loss_is_paid_in_full() {
     run(vec![Op::Deposit(0, 3_032_517_893), Op::Request(1), Op::M4Lend(32_517_893), Op::Wait(3_600), Op::M4Loss(11_893), Op::Deposit(0, 32_517), Op::Pay]).unwrap();
+}
+
+/// Found by CI: a part-paid claim of 0.000003 USDC, where rounding alone is more than 1%.
+#[test]
+fn the_owner_can_close_a_claim_lost_to_rounding() {
+    run(vec![Op::Deposit(0, 94), Op::Move(1, 10, 33), Op::Request(91), Op::PartPay(11)]).unwrap();
 }
 
 proptest! {
