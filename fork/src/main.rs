@@ -137,6 +137,9 @@ fn main() {
     if target == "limits" {
         return limits(&env);
     }
+    if target == "upgrade" {
+        return upgrade(&env, seq);
+    }
     if target == "live-testnet" {
         return live_testnet(&env, seq);
     }
@@ -313,6 +316,18 @@ fn live_testnet(env: &Env, seq: u32) {
     let held = || v.markets().iter().map(|m| (m.id, m.supplied as f64 / 1e7)).collect::<Vec<_>>();
     let mut log: Vec<Value> = Vec::new();
     log.push(json!({"step": "start", "total": v.total_assets(), "held": held()}));
+    let i = v.info();
+    // this build instead of the one that is live, and Templar reopened if a failed payment froze it
+    v.submit_upgrade(&i.roles.owner, &env.deployer().upload_contract_wasm(vault::WASM));
+    let m = v.market(&11);
+    if m.cap == 0 {
+        v.submit_cap(&i.roles.curator, &11, &m.kind, &(300 * U));
+    }
+    env.ledger().with_mut(|l| l.timestamp += i.timelock);
+    v.accept_upgrade(&i.roles.owner);
+    if m.cap == 0 {
+        v.accept_cap(&11);
+    }
     v.set_supply_queue(&admin, &soroban_sdk::vec![env, 1, 2, 3, 11, 12]);
     let t0 = v.total_assets();
     v.deposit(&user, &(90 * U), &0);
@@ -343,6 +358,34 @@ fn live_testnet(env: &Env, seq: u32) {
     let got = v.withdraw(&user, &v.balance(&user), &0);
     log.push(json!({"step": "user leaves", "due": due, "paid": got, "deposited": 90 * U}));
     println!("RESULT {}", json!({"label": "live-testnet", "target": "live-testnet", "ledger": seq, "log": log}));
+}
+
+/// The live testnet vault moves to this build through its own timelock: nothing may change but the
+/// code, and the vault must go on working. Run with FORK=testnet and TESTNET_VAULT=C...
+fn upgrade(env: &Env, seq: u32) {
+    assert!(testnet());
+    let at = |s: &str| Address::from_string(&SString::from_str(env, s));
+    let v = CuratedVaultClient::new(env, &at(&std::env::var("TESTNET_VAULT").expect("TESTNET_VAULT = the vault's address")));
+    let i = v.info();
+    let state = || (v.total_assets(), v.total_shares(), v.balance(&i.fee_recipient), v.info().fee_bps, v.markets().len());
+    let mut log: Vec<Value> = Vec::new();
+    let hash = env.deployer().upload_contract_wasm(vault::WASM);
+    v.submit_upgrade(&i.roles.owner, &hash);
+    let early = v.try_accept_upgrade(&i.roles.owner).is_err();
+    env.ledger().with_mut(|l| l.timestamp += i.timelock);
+    v.sync(); // the old code settles its fee up to now
+    let before = state();
+    v.accept_upgrade(&i.roles.owner);
+    log.push(json!({"step": "upgrade", "ok": early && state() == before, "assets_shares_fee_shares_fee_bps_markets": format!("{before:?}")}));
+    v.sync();
+    let after = state();
+    log.push(json!({"step": "first sync on the new code charges nothing twice", "ok": after == before, "after": format!("{after:?}")}));
+    let user = Address::generate(env);
+    StellarAssetClient::new(env, &at(TESTNET_USDC)).mint(&user, &(50 * U));
+    v.deposit(&user, &(50 * U), &0);
+    let got = v.withdraw(&user, &v.balance(&user), &0);
+    log.push(json!({"step": "deposit 50 and leave", "ok": (50 * U - got).abs() < U / 20, "paid": got}));
+    println!("RESULT {}", json!({"label": "upgrade", "target": "upgrade", "ledger": seq, "log": log}));
 }
 
 /// CPU and memory of the biggest moves on the live testnet vault, one per process so each starts

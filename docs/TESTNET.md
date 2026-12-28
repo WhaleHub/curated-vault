@@ -152,5 +152,6 @@ Every step with its transaction hash:
 - [testnet-run.json](testnet-run.json): the older vault with three XOXNO hubs, Templar and DeFindex.
 - [testnet-failed-payout.json](testnet-failed-payout.json): a failed Templar payment freezes the market.
 
-The first two ran build `21a10281…4927c7`, the third the build in this release (`a9423a7b…b4e6`).
+The first two ran build `21a10281…4927c7`, the third build `a9423a7b…b4e6`. The build in this
+release (`782bea11…dae0`) came after them.
 Summary and limits: [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md).

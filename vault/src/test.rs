@@ -1124,8 +1124,8 @@ fn dfx_loss_lowers_share_price_and_fee_only_on_gains() {
     t.mint.mint(&t.dfx.address, &(220 * U));
     t.dfx.gain(&(220 * U)); // back to +10% over the start
     t.v.sync();
-    // fee on the climb from the last high-water mark (900 -> 1100): 10% of 200
-    assert!(near(t.v.assets_of(&t.fee_to), 20 * U, 3), "fee {}", t.v.assets_of(&t.fee_to));
+    // winning back the loss (900 -> 1000) is free, only 1000 -> 1100 pays: 10% of 100
+    assert!(near(t.v.assets_of(&t.fee_to), 10 * U, 3), "fee {}", t.v.assets_of(&t.fee_to));
 }
 
 #[test]
@@ -1438,4 +1438,199 @@ fn only_renew_pays_for_the_code() {
     assert!(d.get_contract_instance_ttl(&t.v.address) >= 119 * day);
     t.v.renew();
     assert!(d.get_contract_code_ttl(&t.v.address) >= 119 * day);
+}
+
+// ------------------------------------------------------------ review of 28 December 2026
+
+/// The allocator is a hot key. It must not be able to close a claim against a speck of cash: the
+/// share price would drop by the whole claim, and whoever deposits then takes the real payout.
+#[test]
+fn a_claim_cannot_be_closed_against_dust() {
+    let t = setup(0);
+    add4626(&t, 1000 * U, true);
+    let (a, thief) = (user(&t, 1000 * U), user(&t, 1000 * U));
+    t.v.deposit(&a, &(1000 * U), &0);
+    t.v.request_market_withdraw(&t.allocator, &M4, &(mview(&t, M4).shares * 9 / 10));
+    let before = t.v.total_assets();
+    t.token.transfer(&thief, &t.v.address, &1);
+    assert_eq!(t.v.try_settle_market_withdraw(&t.allocator, &M4), Err(Ok(e(Error::NothingArrived))));
+    // half the cash is not enough either: the other half is still owed
+    t.token.transfer(&thief, &t.v.address, &(450 * U));
+    assert_eq!(t.v.try_settle_market_withdraw(&t.allocator, &M4), Err(Ok(e(Error::NothingArrived))));
+    assert_eq!(t.v.total_assets(), before);
+    // the owner may accept a real loss
+    t.v.settle_market_withdraw(&t.owner, &M4);
+    assert_eq!(mview(&t, M4).pending_requests, 0);
+}
+
+/// One venue under two ids: its shares would be counted twice.
+#[test]
+fn a_venue_cannot_be_listed_twice() {
+    let t = setup(0);
+    add4626(&t, 1000 * U, true);
+    let a = user(&t, 500 * U);
+    t.v.deposit(&a, &(500 * U), &0);
+    let before = t.v.total_assets();
+    let other_proxy = MarketKind::Vault4626(Vault4626Market { proxy: Address::generate(&t.env), share_token: t.m4.address.clone() });
+    for kind in [k4(&t), xo(1, 1), other_proxy] {
+        assert_eq!(t.v.try_submit_cap(&t.curator, &11, &kind, &(1000 * U)), Err(Ok(e(Error::AlreadyListed))));
+    }
+    assert_eq!(t.v.total_assets(), before);
+    // two proposals for the same venue may wait in the timelock, only one gets in
+    add_dfx(&t, 0, false);
+    t.v.remove_market(&t.curator, &MD);
+    t.v.submit_timelock(&t.owner, &DAY);
+    for id in [20, 21] {
+        t.v.submit_cap(&t.curator, &id, &kd(&t), &(100 * U));
+    }
+    skip(&t, DAY);
+    t.v.accept_cap(&20);
+    assert_eq!(t.v.try_accept_cap(&21), Err(Ok(e(Error::AlreadyListed))));
+}
+
+/// A failed payment drops a waiting cap raise also when the cap was already 0.
+#[test]
+fn a_failed_payout_drops_a_waiting_raise_at_cap_zero() {
+    for by_allocator in [false, true] {
+        let t = setup(0);
+        add4626(&t, 1000 * U, true);
+        let a = user(&t, 400 * U);
+        t.v.deposit(&a, &(400 * U), &0);
+        t.v.submit_cap(&t.curator, &M4, &k4(&t), &0);
+        t.v.submit_timelock(&t.owner, &DAY);
+        t.v.submit_cap(&t.curator, &M4, &k4(&t), &(2000 * U));
+        t.v.request_market_withdraw(&t.allocator, &M4, &(mview(&t, M4).shares / 2));
+        if by_allocator {
+            t.m4.lend(&(200 * U));
+            t.m4.set_external(&(100 * U));
+        }
+        t.m4.abort_head(&t.m4.admin());
+        t.v.sync();
+        if by_allocator {
+            t.v.settle_market_withdraw(&t.allocator, &M4);
+        }
+        assert_eq!(mview(&t, M4).pending_requests, 0);
+        assert_eq!(t.v.pending_cap(&M4), None);
+    }
+}
+
+/// Every role action leaves an event (threat Repudiate.1 in the technical documentation).
+#[test]
+fn every_role_action_emits_an_event() {
+    use soroban_sdk::testutils::Events;
+    let t = setup(DAY);
+    let who = Address::generate(&t.env);
+    let logged = |what: &str| {
+        let n = t.env.events().all().filter_by_contract(&t.v.address).events().len();
+        assert!(n > 0, "{what} left no event");
+    };
+    t.v.set_supply_queue(&t.allocator, &vec![&t.env, 2u32, 1u32]);
+    logged("set_supply_queue");
+    t.v.set_withdraw_queue(&t.allocator, &vec![&t.env, 2u32, 1u32]);
+    logged("set_withdraw_queue");
+    t.v.set_fee(&t.owner, &100);
+    t.v.revoke_fee(&t.guardian);
+    logged("revoke_fee");
+    t.v.set_fee_recipient(&t.owner, &who);
+    logged("set_fee_recipient");
+    t.v.set_curator(&t.owner, &t.curator);
+    logged("set_curator");
+    t.v.set_allocator(&t.owner, &t.allocator);
+    logged("set_allocator");
+    t.v.set_guardian(&t.owner, &t.guardian);
+    logged("set_guardian");
+    t.v.revoke_market_removal(&t.guardian, &1);
+    logged("revoke_market_removal");
+    t.v.submit_timelock(&t.owner, &(DAY / 2));
+    logged("submit_timelock, shorter");
+    t.v.revoke_timelock(&t.guardian);
+    logged("revoke_timelock");
+    t.v.submit_timelock(&t.owner, &(DAY / 2));
+    skip(&t, DAY);
+    t.v.accept_timelock();
+    logged("accept_timelock");
+    t.v.submit_timelock(&t.owner, &DAY);
+    logged("submit_timelock, longer");
+    t.v.submit_upgrade(&t.owner, &BytesN::from_array(&t.env, &[1; 32]));
+    t.v.revoke_upgrade(&t.guardian);
+    logged("revoke_upgrade");
+    t.v.propose_owner(&t.owner, &who);
+    logged("propose_owner");
+    t.v.accept_owner(&who);
+    logged("accept_owner");
+}
+
+/// Templar loses money, refunds claim 1 in shares and pays claim 2 in cash. Claim 1 must not take
+/// claim 2's cash: total assets would then overstate what is really there.
+#[test]
+fn a_refund_after_a_loss_takes_no_cash_from_the_next_claim() {
+    let t = setup(0);
+    add4626(&t, 1000 * U, true);
+    let a = user(&t, 1000 * U);
+    t.v.deposit(&a, &(1000 * U), &0);
+    let shares = mview(&t, M4).shares;
+    t.v.request_market_withdraw(&t.allocator, &M4, &(shares / 4));
+    let second = t.v.request_market_withdraw(&t.allocator, &M4, &(shares / 4));
+    t.m4.lend(&(500 * U));
+    t.m4.set_external(&(400 * U)); // share price down 10%
+    t.m4.abort_head(&t.m4.admin());
+    skip(&t, DAY);
+    t.m4.execute_withdraw(&t.m4.admin());
+    t.v.sync();
+    if mview(&t, M4).pending_requests > 0 {
+        t.v.settle_market_withdraw(&t.allocator, &M4);
+        t.v.sync();
+    }
+    let m = mview(&t, M4);
+    assert_eq!((m.pending_requests, m.cap), (0, 0));
+    assert_eq!(t.v.info().idle, second);
+    assert_eq!(t.v.total_assets(), t.token.balance(&t.v.address) + t.m4.preview_redeem(&m.shares));
+}
+
+/// After a loss there is no fee until the share price passes its old high, also for money that
+/// joins or leaves in between, and with calls to `sync` at every dip.
+#[test]
+fn no_fee_until_the_old_high_is_passed() {
+    let t = setup(0);
+    t.v.set_fee(&t.owner, &1000);
+    add4626(&t, 5000 * U, true);
+    let (a, b) = (user(&t, 1000 * U), user(&t, 900 * U));
+    t.v.deposit(&a, &(1000 * U), &0);
+    t.m4.lend(&(1000 * U));
+    for ext in [900, 950, 920, 990] {
+        t.m4.set_external(&(ext * U));
+        t.v.sync();
+        assert_eq!(t.v.balance(&t.fee_to), 0, "fee at {ext}");
+    }
+    t.m4.set_external(&(900 * U));
+    t.v.deposit(&b, &(900 * U), &0); // joins at 0.9: 1800 in all, the old high is worth 2000
+    t.m4.set_external(&(1090 * U)); // 1990
+    t.v.sync();
+    assert_eq!(t.v.balance(&t.fee_to), 0);
+    t.v.withdraw(&a, &(t.v.balance(&a) / 2), &0); // three quarters stay: the old high is worth 1500
+    let here = t.v.total_assets();
+    t.m4.set_external(&(1090 * U + 1500 * U - here - U)); // 1 USDC below it
+    t.v.sync();
+    assert_eq!(t.v.balance(&t.fee_to), 0);
+    t.m4.set_external(&(1090 * U + 1600 * U - here)); // 100 above it
+    t.v.sync();
+    assert!(near(t.v.assets_of(&t.fee_to), 10 * U, 20), "{}", t.v.assets_of(&t.fee_to));
+}
+
+/// A vault upgraded from the older code has no mark yet: interest not yet charged is still charged
+/// once, and nothing before it.
+#[test]
+fn the_fee_mark_starts_from_the_old_record() {
+    let t = setup(0);
+    t.v.set_fee(&t.owner, &1000);
+    add4626(&t, 5000 * U, true);
+    let a = user(&t, 1000 * U);
+    t.v.deposit(&a, &(1000 * U), &0);
+    t.env.as_contract(&t.v.address, || {
+        t.env.storage().instance().remove(&DataKey::HighPrice);
+        t.env.storage().instance().set(&DataKey::LastTotalAssets, &(1000 * U));
+    });
+    t.mint.mint(&t.m4.address, &(100 * U));
+    t.v.sync();
+    assert!(near(t.v.assets_of(&t.fee_to), 10 * U, 20), "{}", t.v.assets_of(&t.fee_to));
 }

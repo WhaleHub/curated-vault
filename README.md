@@ -23,7 +23,7 @@ vault calls. No third-party source code is included.
 | Deliverable | Status |
 | --- | --- |
 | D1 Templar ERC-4626 integration | Complete, release `d1` |
-| D2 DeFindex integration | Built and simulated; two-week testnet run ends 10 January 2027 |
+| D2 DeFindex integration | Built and simulated; two-week testnet run ends 11 January 2027 |
 | D3 XOXNO multi-market support | Complete, release `d3` |
 | D4 Vault core hardening | Complete, release `d4` |
 
@@ -35,7 +35,8 @@ vault calls. No third-party source code is included.
 - **Allocator**: moves money between allowed markets within their caps, and queues
   withdrawals from ERC-4626 markets ahead of time.
 - **Guardian**: cancels anything pending in the timelock, pauses deposits and freezes a market.
-- Withdrawals are never paused. The performance fee only applies to interest and is capped at 25%.
+- Withdrawals are never paused. The performance fee only applies above the highest share price so far and is
+  capped at 25%.
 - Upgrades wait for the timelock.
 - A failed Templar payment freezes that market by itself.
 
@@ -56,7 +57,7 @@ docs/             design spec, adapter notes and test results
 You need `rustup`; the build also needs the `stellar` CLI 27.0.0.
 
 ```sh
-cargo +1.91.1 test --locked   # 70 unit tests and the property tests
+cargo +1.91.1 test --locked   # 76 unit tests and 4 property tests
 scripts/build.sh              # dist/whalehub_curated_vault.wasm and its SHA-256
 ```
 

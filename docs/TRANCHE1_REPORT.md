@@ -5,7 +5,7 @@ Project: WhaleHub Curated Vaults. Deliverables D1 to D4, $16,000. State on 28 De
 | Deliverable | Status | Release |
 | --- | --- | --- |
 | D1 Templar ERC-4626 integration | Complete | [`d1`](https://github.com/WhaleHub/curated-vault/releases/tag/d1) |
-| D2 DeFindex integration | Built and simulated. Two-week testnet run in progress, ends 10 January 2027 | `d2`, after the run |
+| D2 DeFindex integration | Built and simulated. Two-week testnet run in progress, ends 11 January 2027 | `d2`, after the run |
 | D3 XOXNO multi-market support | Complete | [`d3`](https://github.com/WhaleHub/curated-vault/releases/tag/d3) |
 | D4 Vault core hardening | Complete | [`d4`](https://github.com/WhaleHub/curated-vault/releases/tag/d4) |
 
@@ -44,8 +44,9 @@ Code: [`vault/src/defindex.rs`](../vault/src/defindex.rs) and `dfx_*` in `vault/
   about 17M instructions. Meru also has an empty strategy listed last. Raw data: [fork-run.jsonl](fork-run.jsonl).
 - **Idle-only retry: done on testnet**, with the strategy paused:
   [`51babb13…`](https://stellar.expert/explorer/testnet/tx/51babb133830286a24532c41b962e036d661fab30198b46a5a0ecd77f33cfe2c).
-- **Two-week run: in progress.** Started 27 December 2026, 21:52 UTC. Ends 10 January 2027. The log will be
-  published here with release `d2`.
+- **Two-week run: in progress.** Started 28 December 2026, 19:21 UTC, on the build in this release. Ends
+  11 January 2027. An earlier run, started on 27 December, was stopped to release the fixes of the internal
+  review. The log will be published here with release `d2`.
 
 ## D3. XOXNO multi-market support
 
@@ -67,12 +68,14 @@ Balances after each step: [testnet-run.json](testnet-run.json).
 
 > Success: suites green in CI, the design spec published, and test results shared with SCF reviewers.
 
-- **CI:** [workflow runs](https://github.com/WhaleHub/curated-vault/actions). 70 unit tests, property tests on
-  share accounting, a 90% coverage gate and the wasm build.
+- **CI:** [workflow runs](https://github.com/WhaleHub/curated-vault/actions). 76 unit tests, 4 property tests,
+  a 90% coverage gate and the wasm build.
 - **Design spec:** [ARCHITECTURE.md](ARCHITECTURE.md).
-- **Test results:** [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md), including 11 defects found and fixed.
+- **Test results:** [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md), including the defects found and fixed and the
+  internal review of 28 December.
 - **Property tests:** [`vault/src/prop.rs`](../vault/src/prop.rs). Shares always match total assets, no path
-  creates or destroys value, and the inflation attack takes at most 0.1%.
+  creates or destroys value, the inflation attack takes at most 0.1%, nothing that adds risk happens before its
+  timelock is over, and the fee is only taken above the highest share price so far.
 
 ## How to check it
 
@@ -84,4 +87,4 @@ cargo +stable run --manifest-path fork/Cargo.toml -- templar templar    # D1 on 
 cargo +stable run --manifest-path fork/Cargo.toml -- meru CCA2ZJP5BVRXYTQH4FAGHCAUMRYCXVC4CRYC2NXHWMR7TIVX36U7F5HR
 ```
 
-Release build SHA-256: `a9423a7bcdcb5b42c5976583c83a9f0910cad67cbe3dcf2d3c6e38ccba97b4e6`.
+Release build SHA-256: `782bea118b39b7c22d41f7d9692af6c1a62a9ca5607eac7dc09192792585dae0`.

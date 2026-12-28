@@ -1,19 +1,21 @@
 # Tranche 1 results
 
-Two builds appear below. `21a10281…4927c7` is the build of 22 December 2026, live on mainnet.
-`a9423a7b…b4e6` is the build in this release, live on testnet; it adds the automatic freeze after a
-failed payment. Unless a section says otherwise, results are from the first build. The fork and launch
-runs were repeated on the second.
+Three builds appear below. `21a10281…4927c7` is the build of 22 December 2026, live on mainnet.
+`a9423a7b…b4e6` (27 December) added the automatic freeze after a failed payment. `782bea11…dae0` is the build in
+this release, live on testnet; it adds the fixes of the internal review of 28 December. Unless a section says
+otherwise, results are from the first build. The fork and launch runs were repeated on the other two.
 
-Still running: the two-week unattended testnet run (D2) started on 27 December 2026 at 21:52 UTC and ends
-on 10 January 2027. Its log will be published here.
+Still running: the two-week unattended testnet run (D2) started on 28 December 2026 at 19:21 UTC and ends
+on 11 January 2027. Its log will be published here.
 
 ## Test suite (D4)
-- 70 unit tests, plus property tests. They cover 95.5% of contract lines; CI fails below 90%.
+- 76 unit tests and 4 property tests. They cover 95.8% of contract lines; CI fails below 90%.
 - Property tests run random sequences of deposits, exits, interest, losses, borrowing, venue outages,
   reallocations, queued withdrawals, refunds, freezes, donations and fee changes. After every action the
   shares must add up, claims must not exceed assets, and booked cash must exist. At the end every holder
   must be able to leave.
+- Two more check that nothing that adds risk happens before its timelock is over, and that the fee is only taken
+  above the highest share price so far. With the old faults put back on purpose, the tests fail.
 - The role matrix calls each role-guarded entry point as every role, as a stranger, and without a
   signature. A second test fails if a new guarded entry point is missing from the matrix.
 
@@ -31,6 +33,25 @@ on 10 January 2027. Its log will be published here.
 | One rounding unit blocked an exit in the ledger of the deposit | Withdrawal refused | fork |
 | Any user call could be charged the code's rent | About 100 XLM charged to one depositor | testnet upgrade |
 | Deposits above the caps were accepted and left idle | Vault could hold more than its limit | launch rehearsal |
+
+## Internal review of 28 December 2026
+We read the contract against the design spec and a Soroban security checklist, checked every formula's units, and
+extended the property tests. This was our own review, not an audit. Each finding had a failing test first.
+
+| Finding | Effect | Fix |
+| --- | --- | --- |
+| The allocator could close a claim of any size once 1 unit of USDC had arrived | Share price fell until the real payout, and new depositors shared in it | Cash and returned shares must cover 99% of the claim; only the owner may accept less |
+| One venue could be listed under two ids, after the timelock | A 4626 position was counted twice | `AlreadyListed` (#26) |
+| A failed payment kept a waiting cap raise if the cap was already 0 | The market could reopen without fresh notice | The failure itself drops the raise |
+| 15 role actions left no event | Harder to monitor | Events added |
+
+The first three need a Templar market or a second listing; the mainnet vault has neither.
+
+One rule changed: the performance fee now applies only above the highest share price so far. Before, winning back
+a loss was charged too.
+
+The upgrade itself was rehearsed on a copy of the live testnet vault: total assets, shares and fee shares stayed the
+same, and the first sync on the new code charged nothing twice.
 
 ## DeFindex and XOXNO on the mainnet fork
 `fork/` runs the release wasm against live mainnet state read over RPC. Nothing is signed or sent.

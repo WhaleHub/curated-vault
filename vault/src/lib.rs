@@ -46,6 +46,8 @@ const BPS: i128 = 10_000;
 // Virtual shares/assets stop the "first depositor inflation" attack.
 const VIRTUAL_SHARES: i128 = 1_000_000;
 const VIRTUAL_ASSETS: i128 = 1;
+// Share prices are kept as asset units per share, times this.
+const PRICE_ONE: i128 = 1_000_000_000_000_000_000_000_000;
 // A 4626 / DeFindex deposit must return shares worth at least 99.9% of what went in,
 // and a DeFindex exit must pay at least 99.9% of what it was asked for.
 const MAX_ENTRY_LOSS_BPS: i128 = 10;
@@ -94,6 +96,8 @@ pub enum Error {
     /// Another 4626 market still has an open withdraw request. Payouts arrive as
     /// plain USDC with no market attached, so only one market may wait at a time.
     RequestOpenElsewhere = 25,
+    /// This venue is already listed under another id.
+    AlreadyListed = 26,
 }
 
 #[contracttype]
@@ -274,6 +278,7 @@ enum DataKey {
     SupplyQueue,
     WithdrawQueue,
     TotalShares,
+    /// Written by code from before the fee mark; now only read once, to start the mark.
     LastTotalAssets,
     PendingCap(u32),
     PendingTimelock,
@@ -284,6 +289,8 @@ enum DataKey {
     /// Market removal (write-off) allowed from this time.
     PendingRemoval(u32),
     PendingFee,
+    /// Highest share price the fee was settled at (see PRICE_ONE).
+    HighPrice,
 }
 
 #[contract]
@@ -383,6 +390,10 @@ fn to_shares(env: &Env, assets: i128, total_assets: i128, total_shares: i128) ->
 
 fn to_assets(env: &Env, shares: i128, total_assets: i128, total_shares: i128) -> i128 {
     mul_div(env, shares, total_assets + VIRTUAL_ASSETS, total_shares + VIRTUAL_SHARES)
+}
+
+fn share_price(env: &Env, total_assets: i128, total_shares: i128) -> i128 {
+    mul_div(env, total_assets + VIRTUAL_ASSETS, PRICE_ONE, total_shares + VIRTUAL_SHARES)
 }
 
 fn shares_of(env: &Env, who: &Address) -> i128 {
@@ -823,10 +834,10 @@ fn withdraw_market(env: &Env, cfg: &Config, m: &mut Market, want: i128, strict: 
     }
 }
 
-/// Cash that belongs to claim `h` once shares worth `worth` have come back for it. A refunded
-/// claim takes none, so it cannot swallow the payout of the next one.
-fn cash_for_claim(h: &WithdrawRequest, worth: i128, unbooked: i128) -> i128 {
-    if worth * BPS >= h.assets * SETTLE_MIN_BPS {
+/// Cash that belongs to claim `h` once `back` of its shares, worth `worth`, have come back. A
+/// refunded claim takes none, so it cannot swallow the payout of the next one.
+fn cash_for_claim(h: &WithdrawRequest, back: i128, worth: i128, unbooked: i128) -> i128 {
+    if back >= h.shares || worth * BPS >= h.assets * SETTLE_MIN_BPS {
         0
     } else {
         unbooked.max(0).min(h.assets - worth)
@@ -850,6 +861,13 @@ fn after_freeze(env: &Env, id: u32) {
 /// Booked idle and markets after closing 4626 requests whose money (or shares) came back.
 /// Pure: nothing is written. See docs/ARCHITECTURE.md.
 fn synced(env: &Env, cfg: &Config) -> (i128, Map<u32, Market>) {
+    let (idle_now, all, _) = synced_with_failures(env, cfg);
+    (idle_now, all)
+}
+
+/// As `synced`, plus the markets where a payment failed.
+fn synced_with_failures(env: &Env, cfg: &Config) -> (i128, Map<u32, Market>, Vec<u32>) {
+    let mut failed = Vec::new(env);
     let mut all = markets(env);
     let bal = balance(env, cfg);
     let mut idle_now = idle(env).min(bal);
@@ -876,12 +894,15 @@ fn synced(env: &Env, cfg: &Config) -> (i128, Map<u32, Market>) {
             } else {
                 0
             };
-            let use_a = cash_for_claim(&h, worth, unbooked);
+            let use_a = cash_for_claim(&h, use_s, worth, unbooked);
             if (use_a + worth) * BPS < h.assets * SETTLE_MIN_BPS {
                 break;
             }
             if payment_failed(&h, worth) {
                 m.cap = 0;
+                if !failed.contains(id) {
+                    failed.push_back(id);
+                }
             }
             m.shares += use_s;
             extra -= use_s;
@@ -905,7 +926,7 @@ fn synced(env: &Env, cfg: &Config) -> (i128, Map<u32, Market>) {
     if !open {
         idle_now += unbooked; // donations / dust, swept in once no claim is open
     }
-    (idle_now, all)
+    (idle_now, all, failed)
 }
 
 fn total_of(env: &Env, cfg: &Config, idle_now: i128, all: &Map<u32, Market>) -> i128 {
@@ -921,14 +942,14 @@ fn total_assets_now(env: &Env, cfg: &Config) -> i128 {
     total_of(env, cfg, i, &all)
 }
 
-/// Sync booked state, then take the performance fee on interest earned since the last
-/// action, paid as newly minted shares to the fee recipient. Returns (total_assets, total_shares).
+/// Sync booked state, then take the performance fee, paid as newly minted shares to the fee
+/// recipient. The fee applies only to what lies above the highest share price so far, so winning
+/// back a loss is free. Returns (total_assets, total_shares).
 fn accrue(env: &Env, cfg: &Config) -> (i128, i128) {
-    let before = markets(env);
-    let (idle_now, mut all) = synced(env, cfg);
+    let (idle_now, mut all, failed) = synced_with_failures(env, cfg);
     let mut assets = idle_now;
     for (id, mut m) in all.iter() {
-        if m.cap == 0 && before.get(id).is_some_and(|b| b.cap > 0) {
+        if failed.contains(id) {
             after_freeze(env, id);
         }
         let sv = match &m.kind {
@@ -945,10 +966,18 @@ fn accrue(env: &Env, cfg: &Config) -> (i128, i128) {
     set(env, &DataKey::Markets, &all);
     set(env, &DataKey::Idle, &idle_now);
     let mut shares = total_shares(env);
-    let last: i128 = get(env, &DataKey::LastTotalAssets).unwrap_or(0);
+    let high = if shares == 0 {
+        0 // nobody is invested: start afresh from here
+    } else {
+        get(env, &DataKey::HighPrice).unwrap_or_else(|| {
+            share_price(env, get(env, &DataKey::LastTotalAssets).unwrap_or(0), shares)
+        })
+    };
     let fee_bps: u32 = get(env, &DataKey::FeeBps).unwrap_or(0);
-    if fee_bps > 0 && assets > last && shares > 0 {
-        let fee_assets = (assets - last) * fee_bps as i128 / BPS;
+    if fee_bps > 0 && shares > 0 && share_price(env, assets, shares) > high {
+        // what all shares were worth at the high, rounded up
+        let at_high = mul_div(env, high, shares + VIRTUAL_SHARES, PRICE_ONE) + 1 - VIRTUAL_ASSETS;
+        let fee_assets = (assets - at_high).max(0) * fee_bps as i128 / BPS;
         if fee_assets > 0 {
             let fee_shares = mul_div(
                 env,
@@ -965,7 +994,7 @@ fn accrue(env: &Env, cfg: &Config) -> (i128, i128) {
             }
         }
     }
-    set(env, &DataKey::LastTotalAssets, &assets);
+    set(env, &DataKey::HighPrice, &share_price(env, assets, shares).max(high));
     (assets, shares)
 }
 
@@ -986,13 +1015,12 @@ fn supply_by_queue(env: &Env, cfg: &Config, amount: i128) {
     }
 }
 
-/// Make sure at least `need` is idle, pulling from the withdraw queue in order.
 /// The most the vault may hold: what its markets' caps add up to.
 fn total_cap(env: &Env) -> i128 {
     markets(env).iter().fold(0i128, |t, (_, m)| t.saturating_add(m.cap))
 }
 
-/// Brings `need` to idle and returns what can be paid: `need`, or up to DUST units less when
+/// Brings `need` to idle, pulling from the withdraw queue in order, and returns what can be paid: `need`, or up to DUST units less when
 /// a venue rounded down, so that a rounding unit never blocks an exit.
 fn ensure_idle(env: &Env, cfg: &Config, need: i128) -> i128 {
     let mut have = idle(env);
@@ -1030,6 +1058,20 @@ fn remove_from(env: &Env, k: &DataKey, id: u32) {
     set(env, k, &out);
 }
 
+/// One venue, one id. A 4626 share token under two ids would have its balance counted twice, and
+/// any venue under two ids would get two caps.
+fn only_once(env: &Env, kind: &MarketKind) {
+    for (_, m) in markets(env).iter() {
+        let same = match (&m.kind, kind) {
+            (MarketKind::Vault4626(a), MarketKind::Vault4626(b)) => a.share_token == b.share_token,
+            (a, b) => a == b,
+        };
+        if same {
+            fail(env, Error::AlreadyListed);
+        }
+    }
+}
+
 fn apply_cap(env: &Env, cfg: &Config, id: u32, kind: MarketKind, cap: i128) {
     let mut all = markets(env);
     match all.get(id) {
@@ -1048,6 +1090,7 @@ fn apply_cap(env: &Env, cfg: &Config, id: u32, kind: MarketKind, cap: i128) {
             if all.len() >= MAX_MARKETS {
                 fail(env, Error::TooManyMarkets);
             }
+            only_once(env, &kind);
             let inner = match &kind {
                 MarketKind::Xoxno(x) => {
                     // Reverts if XOXNO has no such market.
@@ -1173,7 +1216,6 @@ impl CuratedVault {
         add_idle(&env, assets);
         mint(&env, &user, shares);
         supply_by_queue(&env, &cfg, assets);
-        set(&env, &DataKey::LastTotalAssets, &(total_assets + assets));
         env.events().publish((symbol_short!("deposit"), user), (assets, shares));
         shares
     }
@@ -1199,7 +1241,6 @@ impl CuratedVault {
         }
         TokenClient::new(&env, &cfg.asset).transfer(&env.current_contract_address(), &user, &paid);
         add_idle(&env, -paid);
-        set(&env, &DataKey::LastTotalAssets, &(total_assets - assets));
         env.events().publish((symbol_short!("withdraw"), user), (paid, shares));
         paid
     }
@@ -1239,7 +1280,6 @@ impl CuratedVault {
             }
             supply_market(&env, &cfg, &mut m, amount, true);
         }
-        set(&env, &DataKey::LastTotalAssets, &total_assets_now(&env, &cfg));
         env.events().publish((symbol_short!("realloc"),), (withdrawals, supplies));
     }
 
@@ -1295,7 +1335,8 @@ impl CuratedVault {
 
     /// Close the oldest request of a 4626 market with whatever came back (USDC not yet
     /// booked, shares refunded), for outcomes `sync` does not close by itself (e.g. a
-    /// refund after the market's share price fell more than 1%). Something must have arrived.
+    /// refund after the market's share price fell more than 1%). All of the claim's shares must be
+    /// accounted for, as cash or as shares; only the owner may close a claim that is still short.
     pub fn settle_market_withdraw(env: Env, caller: Address, market_id: u32) {
         only(&env, &caller, &MANAGERS);
         bump(&env);
@@ -1312,19 +1353,22 @@ impl CuratedVault {
         } else {
             0
         };
-        let use_a = cash_for_claim(&h, worth, unbooked);
-        if use_a == 0 && use_s == 0 {
+        let use_a = cash_for_claim(&h, use_s, worth, unbooked);
+        // Cash and shares together must cover the claim. Otherwise the rest is still owed, and
+        // only the owner may give it up: closing early drops the share price until it is paid.
+        let covered = use_a + mul_div(&env, use_s, h.assets, h.shares);
+        let short = covered * BPS < h.assets * SETTLE_MIN_BPS;
+        if (use_a == 0 && use_s == 0) || (short && caller != roles(&env).owner) {
             fail(&env, Error::NothingArrived);
         }
         m.shares += use_s;
         m.pending.remove(0);
-        if payment_failed(&h, worth) && m.cap > 0 {
+        if payment_failed(&h, worth) {
             m.cap = 0;
             after_freeze(&env, market_id);
         }
         save_market(&env, &m);
         add_idle(&env, use_a);
-        set(&env, &DataKey::LastTotalAssets, &total_assets_now(&env, &cfg));
         env.events()
             .publish((symbol_short!("settle"), market_id), (use_a, use_s, h.assets));
     }
@@ -1347,6 +1391,7 @@ impl CuratedVault {
             }
         }
         set(&env, &DataKey::SupplyQueue, &q);
+        env.events().publish((symbol_short!("supply_q"),), q);
     }
 
     /// Order withdrawals drain markets in. Must list every market once.
@@ -1357,6 +1402,7 @@ impl CuratedVault {
             fail(&env, Error::BadQueue);
         }
         set(&env, &DataKey::WithdrawQueue, &q);
+        env.events().publish((symbol_short!("wd_queue"),), q);
     }
 
     // ------------------------------------------------------------ curator
@@ -1379,6 +1425,8 @@ impl CuratedVault {
                 apply_cap(&env, &cfg, market_id, kind, cap);
                 return;
             }
+        } else {
+            only_once(&env, &kind);
         }
         let tl = timelock(&env);
         if tl == 0 {
@@ -1432,6 +1480,7 @@ impl CuratedVault {
     pub fn revoke_market_removal(env: Env, caller: Address, market_id: u32) {
         only(&env, &caller, &[Role::Guardian, Role::Curator, Role::Owner]);
         env.storage().instance().remove(&DataKey::PendingRemoval(market_id));
+        env.events().publish((symbol_short!("rev_rm"), market_id), ());
     }
 
     /// Drop a cap-0 market. If it still holds anything (incl. pending claims) this needs
@@ -1458,7 +1507,6 @@ impl CuratedVault {
         set(&env, &DataKey::Markets, &all);
         remove_from(&env, &DataKey::SupplyQueue, market_id);
         remove_from(&env, &DataKey::WithdrawQueue, market_id);
-        set(&env, &DataKey::LastTotalAssets, &total_assets_now(&env, &cfg));
         env.events().publish((symbol_short!("rm_mkt"), market_id), held);
     }
 
@@ -1504,39 +1552,45 @@ impl CuratedVault {
     pub fn revoke_fee(env: Env, caller: Address) {
         only(&env, &caller, &[Role::Guardian, Role::Owner]);
         env.storage().instance().remove(&DataKey::PendingFee);
+        env.events().publish((symbol_short!("rev_fee"),), ());
     }
 
     pub fn set_fee_recipient(env: Env, caller: Address, to: Address) {
         only(&env, &caller, &[Role::Owner]);
         accrue(&env, &config(&env));
         set(&env, &DataKey::FeeRecipient, &to);
+        env.events().publish((symbol_short!("fee_to"),), to);
     }
 
     pub fn set_curator(env: Env, caller: Address, who: Address) {
         only(&env, &caller, &[Role::Owner]);
         let mut r = roles(&env);
-        r.curator = who;
+        r.curator = who.clone();
         set(&env, &DataKey::Roles, &r);
+        env.events().publish((symbol_short!("curator"),), who);
     }
 
     pub fn set_allocator(env: Env, caller: Address, who: Address) {
         only(&env, &caller, &[Role::Owner]);
         let mut r = roles(&env);
-        r.allocator = who;
+        r.allocator = who.clone();
         set(&env, &DataKey::Roles, &r);
+        env.events().publish((symbol_short!("allocator"),), who);
     }
 
     pub fn set_guardian(env: Env, caller: Address, who: Address) {
         only(&env, &caller, &[Role::Owner]);
         let mut r = roles(&env);
-        r.guardian = who;
+        r.guardian = who.clone();
         set(&env, &DataKey::Roles, &r);
+        env.events().publish((symbol_short!("guardian"),), who);
     }
 
     /// Two-step owner change: the new owner must call `accept_owner`.
     pub fn propose_owner(env: Env, caller: Address, who: Address) {
         only(&env, &caller, &[Role::Owner]);
         set(&env, &DataKey::PendingOwner, &who);
+        env.events().publish((symbol_short!("pend_own"),), who);
     }
 
     pub fn accept_owner(env: Env, who: Address) {
@@ -1547,9 +1601,10 @@ impl CuratedVault {
             fail(&env, Error::NotAllowed);
         }
         let mut r = roles(&env);
-        r.owner = who;
+        r.owner = who.clone();
         set(&env, &DataKey::Roles, &r);
         env.storage().instance().remove(&DataKey::PendingOwner);
+        env.events().publish((symbol_short!("owner"),), who);
     }
 
     /// Longer timelock = instant. Shorter = waits for the current timelock.
@@ -1562,9 +1617,12 @@ impl CuratedVault {
         if seconds >= cur {
             set(&env, &DataKey::Timelock, &seconds);
             env.storage().instance().remove(&DataKey::PendingTimelock);
+            env.events().publish((symbol_short!("timelock"),), seconds);
             return;
         }
-        set(&env, &DataKey::PendingTimelock, &PendingTimelock { seconds, valid_at: now(&env) + cur });
+        let p = PendingTimelock { seconds, valid_at: now(&env) + cur };
+        set(&env, &DataKey::PendingTimelock, &p);
+        env.events().publish((symbol_short!("pend_tl"),), p);
     }
 
     pub fn accept_timelock(env: Env) {
@@ -1575,11 +1633,13 @@ impl CuratedVault {
         }
         set(&env, &DataKey::Timelock, &p.seconds);
         env.storage().instance().remove(&DataKey::PendingTimelock);
+        env.events().publish((symbol_short!("timelock"),), p.seconds);
     }
 
     pub fn revoke_timelock(env: Env, caller: Address) {
         only(&env, &caller, &[Role::Guardian, Role::Owner]);
         env.storage().instance().remove(&DataKey::PendingTimelock);
+        env.events().publish((symbol_short!("rev_tl"),), ());
     }
 
     /// Code upgrades also wait for the timelock, so depositors can leave first.
@@ -1598,12 +1658,14 @@ impl CuratedVault {
             fail(&env, Error::TimelockNotOver);
         }
         env.storage().instance().remove(&DataKey::PendingUpgrade);
+        env.events().publish((symbol_short!("upgrade"),), p.wasm_hash.clone());
         env.deployer().update_current_contract_wasm(p.wasm_hash);
     }
 
     pub fn revoke_upgrade(env: Env, caller: Address) {
         only(&env, &caller, &[Role::Guardian, Role::Owner]);
         env.storage().instance().remove(&DataKey::PendingUpgrade);
+        env.events().publish((symbol_short!("rev_upg"),), ());
     }
 
     // ------------------------------------------------------------ upkeep
@@ -1653,7 +1715,6 @@ impl CuratedVault {
         to_assets(&env, shares, total_assets_now(&env, &cfg), total_shares(&env))
     }
 
-    /// Most that could be paid out right now: idle + what each market can return now.
     /// The largest deposit accepted right now; 0 while deposits are paused.
     pub fn max_deposit(env: Env) -> i128 {
         if get::<bool>(&env, &DataKey::Paused).unwrap_or(false) {
@@ -1662,6 +1723,7 @@ impl CuratedVault {
         (total_cap(&env) - total_assets_now(&env, &config(&env))).max(0)
     }
 
+    /// Most that could be paid out right now: idle + what each market can return now.
     pub fn liquidity(env: Env) -> i128 {
         let cfg = config(&env);
         let (mut total, all) = synced(&env, &cfg);

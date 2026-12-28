@@ -21,7 +21,8 @@ source code is vendored.
 `MarketKind::DeFindex(DeFindexMarket { vault })`. The id is chosen by the
 curator (u32). Caps, the timelock, supply/withdraw queues, guardian revoke and the 25% fee
 cap work as in v1. Adding a market is `submit_cap(id, kind, cap)` then `accept_cap(id)` after
-the timelock. The kind of an existing id can never change (`KindMismatch`).
+the timelock. The kind of an existing id can never change (`KindMismatch`). A venue
+can be listed under one id only (`AlreadyListed`, #26).
 
 **How the vault talks to a Templar vault (checked against mainnet, see below).** Reads go
 through the ERC-4626 proxy (`preview_redeem`, `max_withdraw`, `asset`). Writes call the
@@ -59,8 +60,9 @@ closed and the USDC/shares are booked. That covers a full payout (Templar pays e
 claim), an aborted/failed payout (Templar refunds the escrowed shares) and a partial payout
 (part USDC + part shares). A donation cannot fake it cheaply: closing a claim needs 99% of its
 value to arrive. Anything that does not reach 99% (e.g. Templar's NAV fell more than 1% before
-a refund) is closed by the allocator with `settle_market_withdraw(id)`, which needs something
-to have arrived. While any request is open, unbooked USDC stays out of total_assets
+a refund) is closed by the allocator with `settle_market_withdraw(id)`, which needs all of the
+claim's shares accounted for, as cash or as returned shares (99%). Only the owner may close a claim that is
+still short. While any request is open, unbooked USDC stays out of total_assets
 (conservative); once none are open it is swept in (donations count, as in v1).
 
 **Pending claims are a receivable, and illiquid.** A Templar queued withdrawal is paid
