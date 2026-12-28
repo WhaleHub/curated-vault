@@ -9,7 +9,7 @@ Still running: the two-week unattended testnet run (D2) started on 28 December 2
 on 11 January 2027. Its log will be published here.
 
 ## Test suite (D4)
-- 76 unit tests and 4 property tests. They cover 95.8% of contract lines; CI fails below 90%.
+- 77 unit tests and 4 property tests. They cover 95.8% of contract lines; CI fails below 90%.
 - Property tests run random sequences of deposits, exits, interest, losses, borrowing, venue outages,
   reallocations, queued withdrawals, refunds, freezes, donations and fee changes. After every action the
   shares must add up, claims must not exceed assets, and booked cash must exist. At the end every holder

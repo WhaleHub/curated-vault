@@ -211,9 +211,12 @@ impl Sim<'_> {
                 }
             }
             Op::Pay => {
+                // A claim is a fixed amount. If the market lost money since, paying it in full costs
+                // whoever stays there the difference, and no more than that.
+                let over = t.m4.queue().get(0).map_or(0, |h| h.expected - t.m4.total_assets() * h.shares / t.m4.total_supply());
                 if t.m4.try_execute_withdraw(&t.m4.admin()).is_ok() {
                     let up = v.total_assets() - before_a;
-                    prop_assert!(up >= -DUST && up <= DUST + self.gifts.get(), "a payout was double counted or lost: {} -> {}", before_a, v.total_assets());
+                    prop_assert!(up >= -DUST - over.max(0) && up <= DUST + (-over).max(0) + self.gifts.get(), "a payout was double counted or lost: {} -> {}", before_a, v.total_assets());
                 }
             }
             Op::Abort => {
@@ -303,6 +306,12 @@ fn run(ops: Vec<Op>) -> Result<(), TestCaseError> {
         s.check(o)?;
     }
     s.everyone_leaves()
+}
+
+/// Found by CI: a claim queued before a small loss at Templar is paid in full after it.
+#[test]
+fn a_claim_queued_before_a_loss_is_paid_in_full() {
+    run(vec![Op::Deposit(0, 3_032_517_893), Op::Request(1), Op::M4Lend(32_517_893), Op::Wait(3_600), Op::M4Loss(11_893), Op::Deposit(0, 32_517), Op::Pay]).unwrap();
 }
 
 proptest! {

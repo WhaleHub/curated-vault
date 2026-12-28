@@ -68,7 +68,7 @@ Balances after each step: [testnet-run.json](testnet-run.json).
 
 > Success: suites green in CI, the design spec published, and test results shared with SCF reviewers.
 
-- **CI:** [workflow runs](https://github.com/WhaleHub/curated-vault/actions). 76 unit tests, 4 property tests,
+- **CI:** [workflow runs](https://github.com/WhaleHub/curated-vault/actions). 77 unit tests, 4 property tests,
   a 90% coverage gate and the wasm build.
 - **Design spec:** [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Test results:** [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md), including the defects found and fixed and the
