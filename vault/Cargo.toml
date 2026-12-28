@@ -1,0 +1,19 @@
+[package]
+name = "whalehub-curated-vault"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+mock-xoxno = { path = "../mock-xoxno" }
+mock-4626 = { path = "../mock-4626" }
+mock-defindex = { path = "../mock-defindex" }
+proptest = { version = "1", default-features = false, features = ["std"] }

@@ -1,0 +1,264 @@
+{
+ "started": "2026-12-25T10:09:30Z",
+ "steps": [
+  {
+   "step": "supply queue 1,2,3,13,12",
+   "ok": true,
+   "tx": "0bd2b7b1400cd3a45daba453d8209643c38cd7e32791abdb59bfa6a09e9730bf",
+   "out": ""
+  },
+  {
+   "step": "user deposits 90",
+   "ok": true,
+   "tx": "77b0f3e2e3a7138fe42377defbb2f0b2dfc4f159f5a7249428dab17cc65e07c3",
+   "out": "\"885817820478020\""
+  },
+  {
+   "step": "deposit is in total assets",
+   "ok": true,
+   "total": 278.5139943
+  },
+  {
+   "step": "reallocate: hub 1 -> Templar, DeFindex",
+   "ok": true,
+   "tx": "684e29ce935b970ddef749051d863e961bc475f762533956ec05d99ed8d25129",
+   "out": ""
+  },
+  {
+   "step": "reallocate: hub 1 -> market 2",
+   "ok": true,
+   "tx": "bcf83a5127aedf17e0ebbabb6dea7a77f4ffd24510d72f0bb9dc7b0b0675ed71",
+   "out": ""
+  },
+  {
+   "step": "reallocate: hub 1 -> market 3",
+   "ok": true,
+   "tx": "67f8cecc807ccc639e23472f3f71bbcded7115a1ec2f75737b09f2927f9fd48f",
+   "out": ""
+  },
+  {
+   "step": "money sits in all five markets",
+   "ok": true,
+   "held": {
+    "13": 15.0,
+    "12": 60.0,
+    "11": 18.0,
+    "1": 115.009012,
+    "2": 35.0049824,
+    "3": 20.0
+   }
+  },
+  {
+   "step": "withdraw queue: Templar first",
+   "ok": true,
+   "tx": "d0c664a462a0b86a34495ebdd919ff98bf26d1af6787c97c37a99f7125759e7b",
+   "out": ""
+  },
+  {
+   "step": "user withdraws 5 (Templar pays at once)",
+   "ok": true,
+   "tx": "8e9a92425aaea559149ff97b00fca17b54681988afbd5de30fe76ca523f4cd8c",
+   "out": "\"49999999\""
+  },
+  {
+   "step": "quoted amount paid",
+   "ok": true,
+   "got": "49999999"
+  },
+  {
+   "step": "queue all remaining Templar shares",
+   "ok": true,
+   "tx": "356c0dc8ca7c17e6030fed4b25fbfcc7656b4e059ef8dcf31cad72b65b363ace",
+   "out": "\"150000000\""
+  },
+  {
+   "step": "claim still counted",
+   "ok": true,
+   "claim": 15.0,
+   "receivables": [
+    {
+     "market_id": 13,
+     "oldest_age_secs": 0,
+     "oldest_requested_at": 1798193414,
+     "pending_assets": "150000000",
+     "pending_shares": "150000000000000",
+     "requests": 1
+    }
+   ]
+  },
+  {
+   "step": "DeFindex pulls 10 out of its strategy",
+   "ok": true,
+   "tx": "4d168c64caa0a55207883e04890618d4ae0d242c8c16fe9252e885efcf27c222",
+   "out": "null"
+  },
+  {
+   "step": "DeFindex pauses its strategy",
+   "ok": true,
+   "tx": "0e93490cbf23fd975abefe0937711cf2d5dce9c4ec96f6e6042060584a7610de",
+   "out": "null"
+  },
+  {
+   "step": "withdraw queue: DeFindex first",
+   "ok": true,
+   "tx": "4fa0cfa6cb9f0ad71a961f142fa4676beadd07af6281ffe60ec41415daa708ae",
+   "out": ""
+  },
+  {
+   "step": "user withdraws all idle cash + 12 while the strategy is paused",
+   "ok": true,
+   "tx": "1ae4bcffbc8a8ed41cfbaaa78b3fd2b1ff46e6af97076d5de136486d14a87a24",
+   "out": "\"225000002\""
+  },
+  {
+   "step": "paid in full",
+   "ok": true,
+   "got": 22.5000002,
+   "from_defindex": 12.0000005,
+   "from_xoxno": -1e-07
+  },
+  {
+   "step": "DeFindex resumes its strategy",
+   "ok": true,
+   "tx": "59d9b05df0b80090cd1aa666c57f7bc3d6b3935a0a66757a425575229cc382eb",
+   "out": "null"
+  },
+  {
+   "step": "full exit of hub 4 (XOXNO closes the account)",
+   "ok": true,
+   "tx": "0c193f260fa0d7605c8582bd1938da82bde4ce4733bdbf9baf3c8b36a4fc11b1",
+   "out": ""
+  },
+  {
+   "step": "hub 4 is empty",
+   "ok": true,
+   "account": 0
+  },
+  {
+   "step": "hub 4 is reopened",
+   "ok": true,
+   "tx": "0f0f4e3c008879b9459b2ebb988fc8ebddf9dbfe8a9a291f2eb64a1fa5280d14",
+   "out": ""
+  },
+  {
+   "step": "raising a cap has to wait",
+   "ok": true,
+   "tx": "dba748a191e82527414841f366e968b23d0a53ed3fccb118d52540599586bb5b",
+   "out": ""
+  },
+  {
+   "step": "accepting it early is refused",
+   "ok": true,
+   "refused_with": 11
+  },
+  {
+   "step": "raising the fee has to wait",
+   "ok": true,
+   "tx": "749dd533141843516e745de109e4f5b5b4af8da45d9a9cdc410c45f542b5b284",
+   "out": ""
+  },
+  {
+   "step": "fee is unchanged",
+   "ok": true,
+   "pending": {
+    "fee_bps": 1200,
+    "valid_at": 1798194064
+   }
+  },
+  {
+   "step": "guardian vetoes the fee rise",
+   "ok": true,
+   "tx": "f17a2507faa1eb5e06fc080d6aede3d8073aa1f557f0991dd9eec85d8108d5ef",
+   "out": ""
+  },
+  {
+   "step": "a user cannot reallocate",
+   "ok": true,
+   "refused_with": 1
+  },
+  {
+   "step": "guardian freezes market 11",
+   "ok": true,
+   "tx": "60ce22454ab80a0bdfece287c282dccd8325292bc3900fa3badcb788b8881366",
+   "out": ""
+  },
+  {
+   "step": "Templar pays the queued claim",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "step": "sync",
+   "ok": true,
+   "tx": "342604b029ae217bd9da9c1e4e1ed5aa13f15c221ee9f97dbfd7832c636326e2",
+   "out": ""
+  },
+  {
+   "step": "books: idle + markets = total",
+   "ok": true,
+   "total": 251.0139949,
+   "receivables": [
+    {
+     "market_id": 13,
+     "oldest_age_secs": 75,
+     "oldest_requested_at": 1798193414,
+     "pending_assets": "150000000",
+     "pending_shares": "150000000000000",
+     "requests": 1
+    }
+   ]
+  }
+ ],
+ "vault": "(testnet vault)",
+ "receivables_after": [
+  {
+   "market_id": 13,
+   "oldest_age_secs": 75,
+   "oldest_requested_at": 1798193414,
+   "pending_assets": "150000000",
+   "pending_shares": "150000000000000",
+   "requests": 1
+  }
+ ],
+ "info": {
+  "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "controller": "CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3",
+  "fee_bps": 1000,
+  "fee_recipient": "GCH2FE6EA4MYV5BVP3SXVWESOUKCNSTBMZZES7CFH72WJEQXGDFDCJXB",
+  "idle": "100000005",
+  "paused": false,
+  "pool": "CBSGF6QOQAMPFBEVSYPEQHSZRIHJ6RCGUPCRDMUX36DEKRWFAO2PZB5A",
+  "roles": {
+   "allocator": "GCH2FE6EA4MYV5BVP3SXVWESOUKCNSTBMZZES7CFH72WJEQXGDFDCJXB",
+   "curator": "GCH2FE6EA4MYV5BVP3SXVWESOUKCNSTBMZZES7CFH72WJEQXGDFDCJXB",
+   "guardian": "GCH2FE6EA4MYV5BVP3SXVWESOUKCNSTBMZZES7CFH72WJEQXGDFDCJXB",
+   "owner": "GC7JST37MTNUB7Z5IKV7RJDVPPQMVMASIAIZ24ICWFR3OZU4MJPVI3UA"
+  },
+  "supply_queue": [
+   1,
+   2,
+   3,
+   13,
+   12
+  ],
+  "timelock": 600,
+  "total_assets": "2510139949",
+  "total_shares": "2470585213264370",
+  "withdraw_queue": [
+   12,
+   1,
+   13,
+   3,
+   2,
+   11
+  ]
+ },
+ "held": {
+  "12": 47.9999995,
+  "1": 115.0090125,
+  "13": 15.0,
+  "3": 10.0,
+  "2": 35.0049824,
+  "11": 18.0
+ }
+}

@@ -1,6 +1,6 @@
 # How the vault uses each adapter
 
-Each adapter in `src/` re-declares the part of a venue's public on-chain interface that the
+Each adapter in `vault/src/` re-declares the part of a venue's public on-chain interface that the
 WhaleHub curated vault calls. No third-party source code is included. Templar and DeFindex
 are GPL-3.0; the adapters only call them.
 
@@ -9,7 +9,7 @@ are GPL-3.0; the adapters only call them.
 The SCF #46 technical documentation ("Market adapters" and "Templar integration in depth")
 names the calls the vault makes. Each one is declared here. The vault entry points named
 in its roles table (`submit_cap`, `freeze_market`, `reallocate`, `request_market_withdraw`,
-`receivables` and the rest) are in the draft interface, `src/lib.rs`.
+`receivables` and the rest) are in `vault/src/lib.rs`.
 
 | Technical documentation | Code |
 | --- | --- |
@@ -36,7 +36,8 @@ One market is one asset (USDC) inside one XOXNO hub, an isolated lending pool
   `authorize_as_current_contract`.
 - **Valuation:** `get_collateral_amount(account_id, hub_asset)`.
 - **Withdraw:** `controller.withdraw(vault, account_id, [(hub_asset, amount)], to = vault)`.
-  XOXNO treats an amount of 0 as "withdraw the whole position", so the adapter never sends 0.
+  The adapter always names the exact amount and never sends 0: older XOXNO code read 0 as "the
+  whole position", and the code on mainnet since late 2026 refuses it.
   An account that is emptied is closed by XOXNO; the vault opens a new one on the next supply.
 - **Liquidity:** `pool.get_reserves(hub_asset)` (supplied minus borrowed) caps what can be
   taken out at once. `get_deposit_rate` and `get_utilisation` feed the allocator.
@@ -52,7 +53,7 @@ directly makes the vault the direct invoker, so its `require_auth` passes with n
 and only the token move one level down needs `authorize_as_current_contract`:
 USDC `transfer(vault -> templar_vault, amount)` on deposit, share `transfer(vault ->
 templar_vault, shares)` on a withdraw request. Payloads are encoded in the vault
-(`src/vault4626.rs`) in the same byte format the proxy uses. Results are measured from token
+(`vault/src/vault4626.rs`) in the same byte format the proxy uses. Results are measured from token
 balance changes, never from Templar receipts.
 
 ### Templar (ERC-4626) interface, verified on mainnet 2026-11-03 (1.1.0) and re-checked 2026-11-26 (1.3.0-rc.1, same interface)
@@ -97,7 +98,8 @@ for requests and our deposits; atomic exits do not transfer shares).
 
 There is no getter for a pending request. Templar's claim is `convert_to_assets(shares)` at
 request time and is paid in full from idle (`idle >= expected`), or via a market recall
-that can pay part and refund the rest in shares.
+that can pay part and refund the rest in shares. In 1.3.0-rc.1 a claim is paid in full or not at
+all (checked on a mainnet fork on 2026-12-25).
 
 ## DeFindex
 

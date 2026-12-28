@@ -1,0 +1,212 @@
+{
+ "started": "2026-12-25T10:17:20Z",
+ "steps": [
+  {
+   "step": "code on testnet",
+   "ok": true,
+   "hash": "21a10281d488faddd3d02f1923c499e4f5eb4bd9df75b7a2bf0d373d8e4927c7"
+  },
+  {
+   "step": "deploy vault",
+   "ok": true,
+   "vault": "(testnet vault)"
+  },
+  {
+   "step": "XOXNO hub 1, cap 20",
+   "ok": true,
+   "tx": "1d6885cabc4ddb39bb75883ed3bf5816f79dff1cc7e417acd8009ee835563936",
+   "out": ""
+  },
+  {
+   "step": "DeFindex, cap 20",
+   "ok": true,
+   "tx": "8985c6a1a7452e793e701b821c45b485acd13e98fddd643fdcb7c7b5a3c9da14",
+   "out": ""
+  },
+  {
+   "step": "Templar, cap 100",
+   "ok": true,
+   "tx": "f4b7eca091228087cfa9187488ebd4fbd3a3e2392199a3b759d52c7b1b51b47b",
+   "out": ""
+  },
+  {
+   "step": "one deposit of 60 fills all three venues",
+   "ok": true,
+   "tx": "e0c72379a98488cc1bb60bc61d81ffe7412d03ca38d47b8bbd01124125b4252e",
+   "out": "\"600000000000000\""
+  },
+  {
+   "step": "20 in each",
+   "ok": true,
+   "held": {
+    "1": 200000000,
+    "2": 199999999,
+    "3": 199999999
+   }
+  },
+  {
+   "step": "one withdrawal empties all three venues",
+   "ok": true,
+   "tx": "e1ca2896a78eced878db078e4a710a52dbc1b2ccc5723130dfa8812c0d65bcd6",
+   "out": "\"599999998\""
+  },
+  {
+   "step": "paid in full",
+   "ok": true,
+   "got": 599999998,
+   "left": 0
+  },
+  {
+   "step": "the emptied vault takes 60 again",
+   "ok": true,
+   "tx": "2460da13d51faff84f5a0818a15ec4b25947ec9b8fe25b8d54dffa1a4b153c46",
+   "out": "\"600000000000000\""
+  },
+  {
+   "step": "reallocate across all three",
+   "ok": true,
+   "tx": "725b15846dffe736e93d5c34a2b8a3090b25bf3aede9f6366be31daf43f6ea83",
+   "out": ""
+  },
+  {
+   "step": "queue Templar claim 1",
+   "ok": true,
+   "tx": "b5dd1391bf605039afc2021b756b585fbc3be7719ef82bd598901c35cfce86e0",
+   "out": "\"96666666\""
+  },
+  {
+   "step": "queue Templar claim 2",
+   "ok": true,
+   "tx": "1bdf0982419eb1637ee92d009b6c4dc03b5582265f1f44b26fb88ea57c17f1fe",
+   "out": "\"96666666\""
+  },
+  {
+   "step": "both claims still counted",
+   "ok": true,
+   "claims": [
+    96666666,
+    96666666
+   ],
+   "owed": [
+    {
+     "market_id": 3,
+     "oldest_age_secs": 5,
+     "oldest_requested_at": 1798193884,
+     "pending_assets": "193333332",
+     "pending_shares": "193333326333336",
+     "requests": 2
+    }
+   ]
+  },
+  {
+   "step": "deposit during open claims",
+   "ok": true,
+   "tx": "66a5ded31d49d3ef27e824789ba945690a11c8b756dfbd6c20392259205a6534",
+   "out": "\"50000000333333\""
+  },
+  {
+   "step": "withdraw during open claims",
+   "ok": true,
+   "tx": "3c41c0f42e7f11df9e73632151e24b292fe651031544a79175b5ed74b80ba2b9",
+   "out": "\"64999999\""
+  },
+  {
+   "step": "Templar pays, turn 1",
+   "ok": true,
+   "tx": "4e0760adb4514ecd68d9b224156ec1a043647836ba8198bba829a911cd7ea436",
+   "out": "null"
+  },
+  {
+   "step": "Templar pays, turn 2",
+   "ok": true,
+   "tx": "b8fa8765acbdc81cd7d20a9c8d5185a47e8fc53594b2129d89b12408ee5c9b47",
+   "out": "null"
+  },
+  {
+   "step": "payouts did not move the total",
+   "ok": true
+  },
+  {
+   "step": "sync books both",
+   "ok": true,
+   "tx": "7e5c0f0fa348436d7d2b6c805c6fb2d25937bc24e7472cab5a8cc6b772934715",
+   "out": ""
+  },
+  {
+   "step": "nothing owed any more",
+   "ok": true,
+   "idle": "193333333"
+  },
+  {
+   "step": "DeFindex pulls 3 out of its strategy",
+   "ok": true,
+   "tx": "859975202714b19a6ff2cfa9ee0c210e40ff8a4986db6a984f7ee899067ccd2b",
+   "out": "null"
+  },
+  {
+   "step": "DeFindex pauses its strategy",
+   "ok": true,
+   "tx": "73d4178f79f0ef689bdeae02581bf2da64d6011b6d10444e919bc2d4b3b458c9",
+   "out": "null"
+  },
+  {
+   "step": "withdraw queue: DeFindex first",
+   "ok": true,
+   "tx": "c54f1ea7952c4c0a83dc2318cea70fa5cc7f885e1ccdf939a6dea97f45bd2ee4",
+   "out": ""
+  },
+  {
+   "step": "withdraw idle cash + 12 while the strategy is paused",
+   "ok": true,
+   "tx": "51babb133830286a24532c41b962e036d661fab30198b46a5a0ecd77f33cfe2c",
+   "out": "\"313333332\""
+  },
+  {
+   "step": "paid in full",
+   "ok": true,
+   "got": 313333332,
+   "from_defindex": 120000005,
+   "from_xoxno": 0,
+   "from_templar": 0
+  },
+  {
+   "step": "DeFindex resumes its strategy",
+   "ok": true,
+   "tx": "dd755632eb4c97e6ac11b38d85d8dfd4a466788ccfdc5336404568b4b2a4f6b4",
+   "out": "null"
+  },
+  {
+   "step": "guardian freezes Templar",
+   "ok": true,
+   "tx": "d5fe01a8c94696339e4d988e30fdf9fcb487c10e2063d3a7a95168f0e3888449",
+   "out": ""
+  },
+  {
+   "step": "deposit 5 after the freeze",
+   "ok": true,
+   "tx": "3ef32ba06673931e2cb566f9dfae959a01e9cff066864f49ec5783520ca5556b",
+   "out": "\"49999999927062\""
+  },
+  {
+   "step": "Templar took nothing",
+   "ok": true,
+   "before": 96666667,
+   "after": 96666667
+  },
+  {
+   "step": "the last holder leaves",
+   "ok": true,
+   "tx": "f10e32a9cf2957947b29036e9845cfb76d6a68c645c8793d9e06df6278bfde74",
+   "out": "\"321666667\""
+  },
+  {
+   "step": "paid in full",
+   "ok": true,
+   "due": 321666666,
+   "got": 321666667,
+   "left": 0,
+   "shares": "0"
+  }
+ ],
+ "vault": "(testnet vault)"
+}
