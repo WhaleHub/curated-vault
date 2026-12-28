@@ -4,10 +4,10 @@ Project: WhaleHub Curated Vaults. Deliverables D1 to D4, $16,000. State on 28 De
 
 | Deliverable | Status | Release |
 | --- | --- | --- |
-| D1 Templar ERC-4626 integration | Complete | `d1`, to follow |
-| D2 DeFindex integration | Built and simulated. Two-week testnet run in progress, ends 11 January 2027 | `d2`, after the run |
-| D3 XOXNO multi-market support | Complete | `d3`, to follow |
-| D4 Vault core hardening | Complete | `d4`, to follow |
+| D1 Templar ERC-4626 integration | Complete | [`d1`](https://github.com/WhaleHub/curated-vault/releases/tag/d1) |
+| D2 DeFindex integration | Built and simulated. Two-week testnet run in progress, ends 11 January 2027 | Pre-release [`d2-rc1`](https://github.com/WhaleHub/curated-vault/releases/tag/d2-rc1); `d2` after the run |
+| D3 XOXNO multi-market support | Complete | [`d3`](https://github.com/WhaleHub/curated-vault/releases/tag/d3) |
+| D4 Vault core hardening | Complete | [`d4`](https://github.com/WhaleHub/curated-vault/releases/tag/d4) |
 
 Transaction links open a Stellar testnet explorer. Full results: [TRANCHE1_RESULTS.md](TRANCHE1_RESULTS.md).
 

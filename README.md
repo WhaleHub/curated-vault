@@ -22,10 +22,10 @@ vault calls. No third-party source code is included.
 
 | Deliverable | Status |
 | --- | --- |
-| D1 Templar ERC-4626 integration | Complete, release `d1` to follow |
-| D2 DeFindex integration | Built and simulated; two-week testnet run ends 11 January 2027 |
-| D3 XOXNO multi-market support | Complete, release `d3` to follow |
-| D4 Vault core hardening | Complete, release `d4` to follow |
+| D1 Templar ERC-4626 integration | Complete, release [`d1`](https://github.com/WhaleHub/curated-vault/releases/tag/d1) |
+| D2 DeFindex integration | Built and simulated; two-week testnet run ends 11 January 2027. Pre-release [`d2-rc1`](https://github.com/WhaleHub/curated-vault/releases/tag/d2-rc1) |
+| D3 XOXNO multi-market support | Complete, release [`d3`](https://github.com/WhaleHub/curated-vault/releases/tag/d3) |
+| D4 Vault core hardening | Complete, release [`d4`](https://github.com/WhaleHub/curated-vault/releases/tag/d4) |
 
 ## Roles and safety rules
 
