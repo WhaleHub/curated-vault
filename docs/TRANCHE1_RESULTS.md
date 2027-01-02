@@ -93,6 +93,24 @@ DeFindex frozen.
   deposit, allocation across three XOXNO hubs, Templar and DeFindex, a hub emptied and reopened, and two
   queued Templar claims paid by Templar's mainnet code. Total assets did not move when claims were queued or paid.
 
+## Meru Earn USDC (2 January 2027)
+DeFindex vault `CB2THYH3SMWJQJUIDTZ6IJU5GJHIIBVBI4SI5NCNBG6BPQJL6UJSWGKE`. The adapter needed no change. Run on
+live mainnet state at ledger 66320373, after Blend's Fixed v2.1 pool, which holds nearly all of its money, had stopped
+new loans (status 2, 83% of its USDC borrowed). Nothing was signed or sent.
+
+| Check | Result, same on `21a10281…` (mainnet) and `782bea11…` (this release) |
+| --- | --- |
+| Deposits from 0.0001 to 10,000 USDC | all accepted |
+| Exits of 1%, half and everything | paid exactly what was quoted |
+| Seven simulated days | value up 0.083%, from borrower interest only |
+| Most instructions in one call | 48.7M of 400M allowed |
+
+Below 0.001 USDC a deposit waits as idle cash, as with the other markets. Not tested: a loss in its Gami or Sentora
+strategies, or that Blend pool running out of cash. Raw data: [fork-run.jsonl](fork-run.jsonl), label `meru-earn`.
+
+The first mainnet deposit into it, 0.3 USDC on 2 January 2027:
+[`26dcfb5d…`](https://stellar.expert/explorer/public/tx/26dcfb5d409b9e3dd81afef3d83e0a806509721699c5a31a58188cb6c752f3f5).
+
 ## Templar
 ### On the mainnet fork (2026-12-25)
 `cargo +stable run --manifest-path fork/Cargo.toml -- templar templar` puts XOXNO, DeFindex Meru and

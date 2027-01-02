@@ -1,6 +1,6 @@
 # SCF #46, Tranche 1 (MVP): report
 
-Project: WhaleHub Curated Vaults. Deliverables D1 to D4, $16,000. State on 28 December 2026.
+Project: WhaleHub Curated Vaults. Deliverables D1 to D4, $16,000. State on 28 December 2026, D2 updated on 2 January 2027.
 
 | Deliverable | Status | Release |
 | --- | --- | --- |
@@ -42,6 +42,8 @@ Code: [`vault/src/defindex.rs`](../vault/src/defindex.rs) and `dfx_*` in `vault/
 - **Simulation: done.** Meru, Hana and Rozo passed deposit, strategy unwind and full exit on live mainnet
   state, with their real Blend strategy. Most value lost to rounding: 0.0000001 USDC. A full exit takes
   about 17M instructions. Meru also has an empty strategy listed last. Raw data: [fork-run.jsonl](fork-run.jsonl).
+- **Meru Earn USDC: simulated on 2 January 2027, and live on mainnet** with a 2,000 USDC cap. It passed the same checks
+  on live state: [results](TRANCHE1_RESULTS.md#meru-earn-usdc-2-january-2027).
 - **Idle-only retry: done on testnet**, with the strategy paused:
   [`51babb13…`](https://stellar.expert/explorer/testnet/tx/51babb133830286a24532c41b962e036d661fab30198b46a5a0ecd77f33cfe2c).
 - **Two-week run: in progress.** Started 28 December 2026, 19:21 UTC, on the build in this release. Ends

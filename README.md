@@ -92,7 +92,12 @@ repository in the WhaleHub GitHub organisation, under Apache-2.0:
 
 - **Testnet:** live, running the build of the code in this repository.
 - **Mainnet:** a capped early deployment has been live since 22 December 2026. It holds at most
-  8,000 USDC, all of it on XOXNO Lending. DeFindex is listed at cap 0 and Templar is not listed.
+  10,000 USDC: up to 8,000 on XOXNO Lending and, since 2 January 2027, up to 2,000 in the DeFindex vault
+  "Meru Earn USDC" ([cap accepted](https://stellar.expert/explorer/public/tx/e048ea199be0cf88b2b8da70faea6957d91ac768239ac65d7f305615c4daaa01) after the
+  24 hour timelock). New deposits [go to Meru Earn first](https://stellar.expert/explorer/public/tx/0c3be9fe66516a7fac228b2a9f101866e1ecf374ec8bfe08ff3e1e5443abbb70).
+  The Blend pool it mostly lends in stopped new loans on 1 January 2027; withdrawals worked when
+  [tested on 2 January](docs/TRANCHE1_RESULTS.md#meru-earn-usdc-2-january-2027). The older DeFindex vault, Meru USDC, stays at
+  cap 0 and Templar is not listed.
   It runs an earlier build (SHA-256 `21a10281d488faddd3d02f1923c499e4f5eb4bd9df75b7a2bf0d373d8e4927c7`),
   which does not yet have the automatic freeze after a failed Templar payment or the fixes of the
   [28 December review](docs/TRANCHE1_RESULTS.md#internal-review-of-28-december-2026).
